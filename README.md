@@ -6,9 +6,9 @@ El desarrollo comienza con una extracción controlada de componentes genéricos 
 
 ## Estado
 
-La solución .NET 8 tiene Core, Runtime y un primer módulo opcional de recursos. Se han extraído identidad, resultados/errores, tiempo lógico, reloj manual, aleatoriedad determinista, ciclo de vida técnico, definiciones de acciones y condiciones. Runtime ejecuta múltiples postacciones anidadas y despacha eventos en cascadas FIFO deterministas mediante handlers explícitos y acotados. Devuelve intenciones de efecto, pero todavía no las aplica.
+La solución .NET 8 tiene Core, Runtime y un primer módulo opcional de recursos. Se han extraído identidad, resultados/errores, tiempo lógico, reloj manual, aleatoriedad determinista, ciclo de vida técnico, definiciones de acciones y condiciones. Runtime ejecuta árboles acotados de acciones, despacha eventos FIFO deterministas y administra snapshots del ciclo de vida de efectos (lifetime, stacking inicial, expiración y retirada por fuente). Los payloads instantáneos y persistentes todavía requieren aplicación semántica mediante adaptadores/reducers del juego.
 
-La CI del commit `b3d76f8133bb7444c3880b4df5cc10c1c318282b` completó restore, build y test: **53 pruebas aprobadas, 0 warnings y 0 errores** (Core 23, Resources 9, Runtime 21). El PR #1 sigue abierto en borrador y no se ha integrado en `main`.
+El PR #1 permanece abierto en borrador y no se ha integrado en `main`. La CI de los commits anteriores completó restore, build y test; la nueva etapa de efectos está pendiente de su validación CI.
 
 ## Documentación
 
@@ -18,5 +18,6 @@ La CI del commit `b3d76f8133bb7444c3880b4df5cc10c1c318282b` completó restore, b
 - [Dependencias y referencias entre proyectos](docs/dependencies.md)
 - [Ejecución de acciones en Runtime](docs/runtime/action-execution.md)
 - [Despacho de eventos en Runtime](docs/runtime/event-dispatch.md)
+- [Ciclo de vida de efectos](docs/runtime/effect-lifecycle.md)
 - [Hoja de ruta y criterios de avance](docs/roadmap.md)
 - [Decisiones arquitectónicas](docs/adr/)

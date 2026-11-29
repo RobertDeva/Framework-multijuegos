@@ -15,7 +15,7 @@
 - [x] Pruebas unitarias de invariantes y errores.
 - CI exitosa en commit `e73cea1e5c37b9f994645c9c32d5bdf997c9bc39`.
 
-## Fase 2 — Runtime (primera vertical slice implementada y validada)
+## Fase 2 — Runtime (vertical slice de acciones/eventos/lifecycle implementada; integración pendiente)
 - [x] Registro explícito de definiciones y handlers.
 - [x] Ejecución de múltiples postacciones anidadas en profundidad primero y orden determinista.
 - [x] Detección de ciclos por ActionId en la ruta de ancestros.
@@ -23,17 +23,16 @@
 - [x] Acumulación ordenada de eventos e intenciones de efecto; se publican solo si todo el árbol tiene éxito.
 - [x] Fallos de precondición/handler y excepciones convertidos a errores estables.
 - [x] Despacho explícito de eventos con filtros/handlers registrados, orden determinista, cola FIFO y límites de cascada.
-- CI de esta vertical slice y su endurecimiento: commit `b3d76f8133bb7444c3880b4df5cc10c1c318282b`, 53 pruebas aprobadas, cero warnings y cero errores.
-- [ ] Aplicación y modelo/ciclo de vida de efectos instantáneos/persistentes: origen, objetivo, duración, stacking, expiración y retirada.
+- [x] Modelo y lifecycle de efectos: lifetime instantáneo/permanente/temporizado, stacking inicial, expiración y retirada por fuente sobre snapshots.
+- [ ] Aplicación semántica de payloads y evaluación de efectos persistentes mediante reducers/adapters del cliente.
 - [ ] Pruebas de integración de acciones + eventos + efectos con un módulo/juego real.
-- CI exitosa en commit `4e41a68977db414efdd9b9fe15cf9a2999c5c6bb`.
+- [ ] Garantías de transacción del estado del juego: solo podrán afirmarse para reducers puros o almacenamiento transaccional verificable.
 
 ## Fase 3 — Módulos compartidos
 - [x] Primer módulo opcional Resources: ResourceId y ResourcePool como estado acotado/inmutable.
 - [ ] Estadísticas genéricas: falta evaluador efectivo, lifecycle y políticas de stacking.
 - [ ] Combate configurable como módulo opcional.
 - [ ] Pruebas con reglas distintas de Mythical Exodus.
-- CI exitosa para el módulo Resources en commit `0819da1ad7e40b3d22af2992818c509f3566ed3f`.
 
 ## Fase 4 — Primer cliente
 - Adaptador de Mythical Exodus y pruebas de paridad contra el motor de referencia.

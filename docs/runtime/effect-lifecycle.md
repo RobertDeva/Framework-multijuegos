@@ -1,0 +1,56 @@
+# Runtime: ciclo de vida de efectos
+
+## Responsabilidad y límite
+
+`EffectLifecyclePipeline<TTargetId,TSourceId,TEffectId,TPayload>` gestiona metadatos de instancias persistentes y planifica transiciones de ciclo de vida. Los identificadores y payloads pertenecen al juego o módulo; Runtime no interpreta sus nombres ni su semántica.
+
+Esta primera etapa **no aplica payloads al estado del juego**. Los efectos instantáneos se devuelven como solicitudes para que un adaptador/reductor del juego los aplique. Los efectos persistentes quedan registrados como metadatos activos para que una integración posterior pueda evaluar su contribución. No se asume que todos los efectos sean modificadores de estadísticas.
+
+## Modelo
+
+Cada solicitud contiene:
+
+- objetivo;
+- fuente responsable;
+- identificador/tipo de efecto;
+- payload opaco;
+- lifetime;
+- política de stacking.
+
+Los IDs son tipos genéricos suministrados por el cliente. El Runtime asigna un `InstanceId` secuencial, determinista y único dentro de una misma línea de snapshots. No es un ID global entre simulaciones o ramas divergentes.
+
+### Lifetime
+
+- `Instantaneous`: se devuelve en `InstantaneousEffects`; nunca se añade al estado activo.
+- `Permanent`: se conserva hasta que una operación explícita lo retire.
+- `Timed`: requiere duración estrictamente positiva y calcula `ExpiresAt = now + duration`.
+
+Un efecto temporizado expira cuando `ExpiresAt <= now`. `Advance` elimina los vencidos. `Apply` también expira primero el estado en el instante recibido, antes de evaluar stacking.
+
+### Stacking inicial
+
+La clave de coincidencia es el par **(TargetId, EffectId)**; SourceId no forma parte de la clave.
+
+- `AllowMultiple`: conserva instancias independientes.
+- `IgnoreNew`: mantiene las coincidencias existentes y descarta la nueva solicitud.
+- `ReplaceExisting`: retira todas las coincidencias y registra una instancia nueva.
+
+No se implementan todavía suma de intensidad, máximo de stacks, refresh de duración, prioridades, inmunidades ni reglas de stacking por fuente. Esas políticas requieren casos de uso y contratos específicos, no deben inferirse universalmente.
+
+### Retirada por fuente
+
+`RemoveBySource(sourceId)` retira todas las instancias activas cuya fuente coincide. Esto permite a un juego retirar los efectos originados por una entidad que abandona el mundo sin introducir conceptos como muerte, cementerio, equipamiento o zona de descanso en Runtime.
+
+## Inmutabilidad, límites y fallos
+
+Los estados y colecciones expuestos son snapshots de solo lectura. Los payloads se conservan por referencia: el cliente debe suministrar payloads inmutables o tratarlos como inmutables.
+
+Límites predeterminados: 10.000 aplicaciones por lote y 10.000 efectos activos. Techos duros: 100.000 para cada límite.
+
+Si un lote excede límites, un instante de expiración desborda el reloj o no se puede asignar otro InstanceId, el reporte de fallo devuelve exactamente el estado de entrada y no publica efectos aplicados, retirados ni instantáneos planificados. Esta es una garantía de planificación sobre snapshots; no es rollback de objetos externos ni de mutaciones que el cliente realice fuera del pipeline.
+
+## Composición
+
+La etapa de eventos devuelve intenciones de efecto. El cliente puede pasarlas al pipeline de lifecycle con el instante lógico actual. Después, un futuro adaptador/reductor de efectos deberá aplicar las solicitudes instantáneas y evaluar los efectos persistentes sobre un estado de juego inmutable o mediante una transacción propia.
+
+No se incorpora un scheduler global, bus ambiental, concurrencia, persistencia, replay ni event sourcing.
