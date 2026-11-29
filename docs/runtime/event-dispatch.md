@@ -37,18 +37,17 @@ Los límites se comprueban antes de ampliar la cola y antes de acumular outputs,
 
 Los handlers y sus filtros deben ser deterministas y no mutar el contexto, el evento recibido ni estado externo. Todos reciben el mismo contexto explícito de la llamada; el dispatcher no aplica cambios ni crea un contexto nuevo entre eventos. Deben devolver intenciones en vez de aplicar cambios directamente. Si una cascada necesita observar efectos intermedios, esa semántica debe definirse en la etapa de aplicación/orquestación de efectos.
 
-El reporte solo publica los outputs planificados cuando toda la cascada termina correctamente. Esto es una garantía de planificación, **no un rollback transaccional**: el Runtime no puede revertir mutaciones externas que un handler haga incumpliendo el contrato. La aplicación posterior de efectos todavía debe definir sus propias garantías y límites transaccionales.
+El reporte solo publica los outputs planificados cuando toda la cascada termina correctamente. Esto es una garantía de planificación, **no un rollback transaccional**: el Runtime no puede revertir mutaciones externas que un handler haga incumpliendo el contrato. La aplicación semántica posterior todavía debe definir sus propias garantías y límites transaccionales.
 
 ## Composición con acciones
 
-Una composición inicial puede ejecutar un árbol con `ActionExecutionPipeline`, comprobar `ActionExecutionReport.IsSuccess` y, si tiene éxito, pasar `ActionExecutionReport.Events` a `EventDispatchPipeline`. El dispatcher devuelve efectos planificados y eventos derivados; no aplica efectos.
+Una composición puede ejecutar un árbol con `ActionExecutionPipeline`, comprobar `ActionExecutionReport.IsSuccess` y pasar sus eventos a `EventDispatchPipeline`. Los efectos planificados por acciones/handlers deben mapearse explícitamente a `EffectApplication<TTargetId,TSourceId,TEffectId,TPayload>` y entregarse a `EffectLifecyclePipeline` con el instante lógico actual. El lifecycle administra instancias persistentes y devuelve las solicitudes instantáneas; todavía no interpreta ni aplica payloads al estado del juego.
 
 ## Fuera de alcance
 
 Todavía no se implementan:
 
-- aplicación de efectos;
-- duración, stacking, expiración y retirada por fuente de efectos persistentes;
+- aplicación semántica de payloads y evaluación de efectos persistentes sobre el estado del juego;
 - persistencia, replay o event sourcing;
 - suscripciones dinámicas con altas/bajas durante la simulación;
 - concurrencia, prioridades o semántica de orden entre hilos;

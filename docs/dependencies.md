@@ -27,7 +27,7 @@ FrameworkMultijuegos.Core
 FrameworkMultijuegos.Core.Tests
 ```
 
-La flecha indica referencia de proyecto. Resources no referencia Core porque su modelo actual solo usa identificadores propios y valores decimales; no se añade una dependencia artificial. Runtime sí referencia Core para definiciones de acciones, condiciones e invariantes comunes.
+La flecha indica referencia de proyecto. Resources no referencia Core porque su modelo actual solo usa identificadores propios y valores decimales; no se añade una dependencia artificial. Runtime referencia Core para acciones, condiciones, instantes y duraciones de simulación. El lifecycle de efectos permanece en Runtime y utiliza esos tipos sin introducir dependencias hacia módulos o juegos clientes.
 
 ## Dependencias externas directas
 

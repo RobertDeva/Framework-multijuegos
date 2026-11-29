@@ -8,7 +8,7 @@ El desarrollo comienza con una extracción controlada de componentes genéricos 
 
 La solución .NET 8 tiene Core, Runtime y un primer módulo opcional de recursos. Se han extraído identidad, resultados/errores, tiempo lógico, reloj manual, aleatoriedad determinista, ciclo de vida técnico, definiciones de acciones y condiciones. Runtime ejecuta árboles acotados de acciones, despacha eventos FIFO deterministas y administra snapshots del ciclo de vida de efectos (lifetime, stacking inicial, expiración y retirada por fuente). Los payloads instantáneos y persistentes todavía requieren aplicación semántica mediante adaptadores/reducers del juego.
 
-El PR #1 permanece abierto en borrador y no se ha integrado en `main`. La CI de los commits anteriores completó restore, build y test; la nueva etapa de efectos está pendiente de su validación CI.
+El PR #1 permanece abierto en borrador y no se ha integrado en `main`. El commit `70d534680db4014223a403192c42b178d11b9f59` pasó restore, build y test en CI de push y PR: 66 pruebas aprobadas (Core 23, Resources 9, Runtime 34), 0 warnings y 0 errores de .NET.
 
 ## Documentación
 

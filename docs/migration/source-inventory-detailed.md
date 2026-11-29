@@ -3,7 +3,7 @@
 **HEAD de origen verificado:** `c63d0f7dd182d6c7a15a54da552282f17e4e56e2` (`main`)  
 **Árbol Git:** `67ac67b6c0ce84d255406eb63ba618a172b7a6bc`  
 **Destino:** `RobertDeva/Framework-multijuegos`  
-**Revisión:** 2026-11-28
+**Revisión:** 2026-11-29
 
 Este documento detalla los 130 archivos versionados del origen. Los 56 archivos C# de producción y los 31 de pruebas se enumeran individualmente. También se inventarían los 32 Markdown, cinco proyectos .NET y seis archivos de configuración.
 
