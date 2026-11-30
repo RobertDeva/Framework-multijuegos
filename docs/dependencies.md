@@ -49,8 +49,19 @@ El workflow ejecuta:
 2. `dotnet build FrameworkMultijuegos.sln --configuration Release --no-restore`
 3. `dotnet test FrameworkMultijuegos.sln --configuration Release --no-build --verbosity normal`
 
-En el commit `4e41a68977db414efdd9b9fe15cf9a2999c5c6bb`, restore/build/test finalizaron correctamente; build registró cero warnings y cero errores. Se ejecutaron 42 pruebas: 23 Core, 9 Resources y 10 Runtime, todas aprobadas.
+En el commit `62029dc5c6bae7ff595d739bb4bc1623c1503c76`, Restore, Build y Test finalizaron correctamente tanto en push como en pull request. Build registró cero warnings y cero errores. Se ejecutaron 69 pruebas: 23 Core, 9 Resources y 37 Runtime, todas aprobadas.
+
+- [CI push](https://github.com/RobertDeva/Framework-multijuegos/actions/runs/46410359360)
+- [CI pull request](https://github.com/RobertDeva/Framework-multijuegos/actions/runs/46410367506)
+
+## Actualizaciones automatizadas
+
+La rama de trabajo incorpora `.github/dependabot.yml` con comprobaciones semanales para NuGet en los seis directorios de proyectos y para GitHub Actions en `/.github/workflows`. La configuración usa la opción `directories` para cubrir manifiestos distribuidos por la solución.
+
+Dependabot solo leerá esta configuración desde la rama por defecto; por tanto, los avisos/version updates configurados no deben considerarse activos hasta que el cambio sea revisado e integrado en `main`. La PR permanece en borrador y no se ha integrado.
 
 ## Auditoría pendiente
 
-No se ha ejecutado todavía un informe específico de vulnerabilidades/transitivas de NuGet ni se ha configurado Dependabot. La ausencia de paquetes de producción reduce la superficie actual, pero no sustituye una auditoría. Añadir un control de vulnerabilidades automatizado antes de publicar paquetes o ampliar dependencias externas.
+No se ha ejecutado todavía un informe específico de vulnerabilidades NuGet ni se ha verificado el estado de Dependabot alerts/security updates en la configuración del repositorio. La configuración de actualizaciones de versión no equivale a una auditoría de vulnerabilidades ni demuestra que no existan paquetes vulnerables.
+
+Antes de publicar paquetes o ampliar dependencias de producción, ejecutar una auditoría de dependencias directas y transitivas y confirmar que los avisos de seguridad del repositorio están habilitados.
