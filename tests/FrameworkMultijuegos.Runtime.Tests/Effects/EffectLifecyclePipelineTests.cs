@@ -243,6 +243,92 @@ public sealed class EffectLifecyclePipelineTests
             EffectLifetime.For(SimulationDuration.Zero));
     }
 
+    [Fact]
+    public void TransitionLogPreservesOrderWhenOneBatchReplacesAnEarlierApplication()
+    {
+        var pipeline = new EffectLifecyclePipeline<string, string, string, string>();
+
+        var report = pipeline.Apply(
+            EffectLifecycleState<string, string, string, string>.Empty,
+            new SimulationInstant(1),
+            [
+                Application("target", "source-a", "ward", "first", EffectLifetime.Permanent, EffectStackingPolicy.ReplaceExisting),
+                Application("target", "source-b", "ward", "second", EffectLifetime.Permanent, EffectStackingPolicy.ReplaceExisting)
+            ]);
+
+        Assert.True(report.IsSuccess);
+        Assert.Equal(
+            new[]
+            {
+                EffectLifecycleTransitionKind.Applied,
+                EffectLifecycleTransitionKind.Removed,
+                EffectLifecycleTransitionKind.Applied
+            },
+            report.Transitions.Select(transition => transition.Kind));
+        Assert.Equal(new[] { 0, 1, 2 }, report.Transitions.Select(transition => transition.Sequence));
+        Assert.Equal(1L, report.Transitions[0].Effect!.InstanceId);
+        Assert.Equal(1L, report.Transitions[1].Effect!.InstanceId);
+        Assert.Equal(2L, report.Transitions[2].Effect!.InstanceId);
+        Assert.Equal("first", report.Transitions[0].Effect!.Payload);
+        Assert.Equal(EffectRemovalReason.Replaced, report.Transitions[1].RemovalReason);
+        Assert.Single(report.State.ActiveEffects);
+        Assert.Equal("second", report.State.ActiveEffects[0].Payload);
+    }
+
+    [Fact]
+    public void ExpirationTransitionsPrecedeNewApplicationsInTheSameOperation()
+    {
+        var pipeline = new EffectLifecyclePipeline<string, string, string, string>();
+        var initial = pipeline.Apply(
+            EffectLifecycleState<string, string, string, string>.Empty,
+            new SimulationInstant(1),
+            [Application("target", "source", "old", "old", EffectLifetime.For(SimulationDuration.FromTicks(2)))])
+            .State;
+
+        var report = pipeline.Apply(
+            initial,
+            new SimulationInstant(3),
+            [
+                Application("target", "source", "pulse", "instant", EffectLifetime.Instantaneous),
+                Application("target", "source", "new", "persistent", EffectLifetime.Permanent)
+            ]);
+
+        Assert.Equal(
+            new[]
+            {
+                EffectLifecycleTransitionKind.Removed,
+                EffectLifecycleTransitionKind.Instantaneous,
+                EffectLifecycleTransitionKind.Applied
+            },
+            report.Transitions.Select(transition => transition.Kind));
+        Assert.Equal(EffectRemovalReason.Expired, report.Transitions[0].RemovalReason);
+        Assert.Equal("instant", report.Transitions[1].Application!.Payload);
+        Assert.Equal("persistent", report.Transitions[2].Effect!.Payload);
+    }
+
+    [Fact]
+    public void AdvanceAndRemoveBySourceExposeOrderedRemovalTransitions()
+    {
+        var pipeline = new EffectLifecyclePipeline<string, string, string, string>();
+        var initial = pipeline.Apply(
+            EffectLifecycleState<string, string, string, string>.Empty,
+            new SimulationInstant(1),
+            [
+                Application("target-a", "source-a", "timed", "1", EffectLifetime.For(SimulationDuration.FromTicks(2))),
+                Application("target-b", "source-b", "permanent", "2", EffectLifetime.Permanent)
+            ]).State;
+
+        var advanced = pipeline.Advance(initial, new SimulationInstant(3));
+        var removed = pipeline.RemoveBySource(advanced.State, "source-b");
+
+        Assert.Single(advanced.Transitions);
+        Assert.Equal(EffectLifecycleTransitionKind.Removed, advanced.Transitions[0].Kind);
+        Assert.Equal(EffectRemovalReason.Expired, advanced.Transitions[0].RemovalReason);
+        Assert.Single(removed.Transitions);
+        Assert.Equal(EffectLifecycleTransitionKind.Removed, removed.Transitions[0].Kind);
+        Assert.Equal(EffectRemovalReason.SourceRemoved, removed.Transitions[0].RemovalReason);
+    }
+
     private static EffectApplication<string, string, string, string> Application(
         string target,
         string source,

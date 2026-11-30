@@ -16,6 +16,7 @@ public sealed class EffectLifecycleReport<TTargetId, TSourceId, TEffectId, TPayl
         IEnumerable<EffectApplication<TTargetId, TSourceId, TEffectId, TPayload>> instantaneousEffects,
         IEnumerable<EffectApplication<TTargetId, TSourceId, TEffectId, TPayload>> ignoredApplications,
         IEnumerable<EffectRemoval<TTargetId, TSourceId, TEffectId, TPayload>> removedEffects,
+        IEnumerable<EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>> transitions,
         EffectLifecycleFailure? failure)
     {
         State = state;
@@ -23,6 +24,7 @@ public sealed class EffectLifecycleReport<TTargetId, TSourceId, TEffectId, TPayl
         InstantaneousEffects = Array.AsReadOnly(instantaneousEffects.ToArray());
         IgnoredApplications = Array.AsReadOnly(ignoredApplications.ToArray());
         RemovedEffects = Array.AsReadOnly(removedEffects.ToArray());
+        Transitions = Array.AsReadOnly(transitions.ToArray());
         Failure = failure;
     }
 
@@ -33,5 +35,7 @@ public sealed class EffectLifecycleReport<TTargetId, TSourceId, TEffectId, TPayl
     public IReadOnlyList<EffectApplication<TTargetId, TSourceId, TEffectId, TPayload>> InstantaneousEffects { get; }
     public IReadOnlyList<EffectApplication<TTargetId, TSourceId, TEffectId, TPayload>> IgnoredApplications { get; }
     public IReadOnlyList<EffectRemoval<TTargetId, TSourceId, TEffectId, TPayload>> RemovedEffects { get; }
+    /// <summary>Canonical ordered log of every planned lifecycle outcome in this operation.</summary>
+    public IReadOnlyList<EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>> Transitions { get; }
     public EffectLifecycleFailure? Failure { get; }
 }

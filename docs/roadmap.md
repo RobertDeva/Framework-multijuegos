@@ -24,6 +24,7 @@
 - [x] Fallos de precondición/handler y excepciones convertidos a errores estables.
 - [x] Despacho explícito de eventos con filtros/handlers registrados, orden determinista, cola FIFO y límites de cascada.
 - [x] Modelo y lifecycle de efectos: lifetime instantáneo/permanente/temporizado, stacking inicial, expiración y retirada por fuente sobre snapshots.
+- [x] Registro ordenado de transiciones de lifecycle para preservar expiración, sustitución, aplicación y retirada en su orden causal.
 - [ ] Aplicación semántica de payloads y evaluación de efectos persistentes mediante reducers/adapters del cliente.
 - [ ] Pruebas de integración de acciones + eventos + efectos con un módulo/juego real.
 - [ ] Garantías de transacción del estado del juego: solo podrán afirmarse para reducers puros o almacenamiento transaccional verificable.

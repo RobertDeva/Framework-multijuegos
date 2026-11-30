@@ -54,3 +54,9 @@ Si un lote excede límites, un instante de expiración desborda el reloj o no se
 La etapa de eventos devuelve intenciones de efecto. El cliente puede pasarlas al pipeline de lifecycle con el instante lógico actual. Después, un futuro adaptador/reductor de efectos deberá aplicar las solicitudes instantáneas y evaluar los efectos persistentes sobre un estado de juego inmutable o mediante una transacción propia.
 
 No se incorpora un scheduler global, bus ambiental, concurrencia, persistencia, replay ni event sourcing.
+
+## Registro ordenado de transiciones
+
+Cada reporte expone `Transitions`, una secuencia canónica con índices desde cero que conserva el orden lógico de la operación. Los tipos son `Applied`, `Instantaneous`, `Ignored` y `Removed`. Las operaciones de aplicación registran primero las expiraciones existentes, y después cada resultado en el orden de las solicitudes; una sustitución registra la retirada antes de la nueva aplicación. `Advance` y `RemoveBySource` registran las retiradas en el orden del snapshot de entrada.
+
+Las colecciones `AppliedEffects`, `InstantaneousEffects`, `IgnoredApplications` y `RemovedEffects` se mantienen como vistas filtradas de conveniencia. Para integrar reducers que deban preservar causalidad (por ejemplo, retirar un modificador antes de instalar su reemplazo), se debe consumir `Transitions`, no reconstruir el orden combinando esas cuatro colecciones. Un lote fallido publica un registro de transiciones vacío junto con el snapshot original.

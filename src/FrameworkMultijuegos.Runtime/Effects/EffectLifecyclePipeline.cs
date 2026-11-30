@@ -59,7 +59,11 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
 
         var active = new List<ActiveEffect<TTargetId, TSourceId, TEffectId, TPayload>>();
         var removed = new List<EffectRemoval<TTargetId, TSourceId, TEffectId, TPayload>>();
+        var transitions = new List<EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>>();
         CollectExpired(state.ActiveEffects, now, active, removed);
+        foreach (var removal in removed)
+            transitions.Add(new EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>(
+                transitions.Count, EffectLifecycleTransitionKind.Removed, removal.Effect, null, removal.Reason));
 
         var applied = new List<ActiveEffect<TTargetId, TSourceId, TEffectId, TPayload>>();
         var instantaneous = new List<EffectApplication<TTargetId, TSourceId, TEffectId, TPayload>>();
@@ -73,6 +77,8 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
             if (application.Lifetime.Kind == EffectLifetimeKind.Instantaneous)
             {
                 instantaneous.Add(application);
+                transitions.Add(new EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>(
+                    transitions.Count, EffectLifecycleTransitionKind.Instantaneous, null, application, null));
                 continue;
             }
 
@@ -93,16 +99,25 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
             if (application.StackingPolicy == EffectStackingPolicy.IgnoreNew && matching.Length > 0)
             {
                 ignored.Add(application);
+                transitions.Add(new EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>(
+                    transitions.Count, EffectLifecycleTransitionKind.Ignored, null, application, null));
                 continue;
             }
 
             if (application.StackingPolicy == EffectStackingPolicy.ReplaceExisting && matching.Length > 0)
             {
+                var removalStart = removed.Count;
                 RemoveMatching(active, effect =>
                     EqualityComparer<TTargetId>.Default.Equals(effect.TargetId, application.TargetId) &&
                     EqualityComparer<TEffectId>.Default.Equals(effect.EffectId, application.EffectId),
                     removed,
                     EffectRemovalReason.Replaced);
+                for (var removalIndex = removalStart; removalIndex < removed.Count; removalIndex++)
+                {
+                    var removal = removed[removalIndex];
+                    transitions.Add(new EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>(
+                        transitions.Count, EffectLifecycleTransitionKind.Removed, removal.Effect, null, removal.Reason));
+                }
             }
 
             if (active.Count >= _limits.MaximumActiveEffects)
@@ -160,6 +175,8 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
 
             active.Add(activeEffect);
             applied.Add(activeEffect);
+            transitions.Add(new EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>(
+                transitions.Count, EffectLifecycleTransitionKind.Applied, activeEffect, null, null));
         }
 
         var nextState = new EffectLifecycleState<TTargetId, TSourceId, TEffectId, TPayload>(
@@ -172,6 +189,7 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
             instantaneous,
             ignored,
             removed,
+            transitions,
             null);
     }
 
@@ -185,6 +203,9 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
         var active = new List<ActiveEffect<TTargetId, TSourceId, TEffectId, TPayload>>();
         var removed = new List<EffectRemoval<TTargetId, TSourceId, TEffectId, TPayload>>();
         CollectExpired(state.ActiveEffects, now, active, removed);
+        var transitions = removed.Select((removal, index) =>
+            new EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>(
+                index, EffectLifecycleTransitionKind.Removed, removal.Effect, null, removal.Reason)).ToArray();
 
         var nextState = new EffectLifecycleState<TTargetId, TSourceId, TEffectId, TPayload>(
             active,
@@ -196,6 +217,7 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
             [],
             [],
             removed,
+            transitions,
             null);
     }
 
@@ -215,6 +237,9 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
             removed,
             EffectRemovalReason.SourceRemoved,
             active);
+        var transitions = removed.Select((removal, index) =>
+            new EffectLifecycleTransition<TTargetId, TSourceId, TEffectId, TPayload>(
+                index, EffectLifecycleTransitionKind.Removed, removal.Effect, null, removal.Reason)).ToArray();
 
         var nextState = new EffectLifecycleState<TTargetId, TSourceId, TEffectId, TPayload>(
             active,
@@ -226,6 +251,7 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
             [],
             [],
             removed,
+            transitions,
             null);
     }
 
@@ -275,6 +301,7 @@ public sealed class EffectLifecyclePipeline<TTargetId, TSourceId, TEffectId, TPa
         int? applicationIndex) =>
         new(
             originalState,
+            [],
             [],
             [],
             [],

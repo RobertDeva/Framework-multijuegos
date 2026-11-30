@@ -3,7 +3,7 @@
 **HEAD de origen verificado:** `c63d0f7dd182d6c7a15a54da552282f17e4e56e2` (`main`)  
 **Árbol Git:** `67ac67b6c0ce84d255406eb63ba618a172b7a6bc`  
 **Destino:** `RobertDeva/Framework-multijuegos`  
-**Revisión:** 2026-11-29
+**Revisión:** 2026-11-30
 
 Este documento detalla los 130 archivos versionados del origen. Los 56 archivos C# de producción y los 31 de pruebas se enumeran individualmente. También se inventarían los 32 Markdown, cinco proyectos .NET y seis archivos de configuración.
 
@@ -193,7 +193,7 @@ Clasificación: **Core** = mecanismo independiente de juego; **Módulo** = capac
 
 `EventDispatchPipeline` consume un lote explícito de eventos en FIFO, evalúa filtros y handlers en orden de registro y permite que los handlers planifiquen nuevos eventos e intenciones de efecto. La cascada tiene límites predeterminados de 1.024 eventos, 10.000 evaluaciones de handlers y 10.000 intenciones de efecto, con techos duros de 10.000, 100.000 y 100.000 respectivamente. Los lotes iniciales y los eventos derivados se cuentan antes de ampliar la cola; los snapshots de outputs de cada handler también están acotados. Si falla cualquier handler o se supera un límite, el reporte conserva la traza procesada y descarta los outputs planificados.
 
-Ambos pipelines requieren handlers deterministas y sin mutaciones externas. El descarte de outputs no equivale a rollback de estado externo. La aplicación de efectos, su ciclo de vida persistente, stacking, duración, expiración y retirada por fuente siguen pendientes.
+Ambos pipelines requieren handlers deterministas y sin mutaciones externas. El descarte de outputs no equivale a rollback de estado externo. El lifecycle de efectos ya está implementado sobre snapshots, incluyendo stacking inicial, duración, expiración, retirada por fuente y un registro ordenado de transiciones. La aplicación semántica de payloads al estado del juego sigue pendiente.
 
 ## H. Límites y riesgos
 
@@ -202,7 +202,7 @@ Ambos pipelines requieren handlers deterministas y sin mutaciones externas. El d
 3. Atributos, clases de personaje, energías, Muertebendita, Nemesis, resurrección, postura, fórmulas y balance permanecen fuera del Core.
 4. `ActionDefinition` solo describe y valida precondiciones; no ejecuta.
 5. `EntityBase.Remove()` solo retira una entidad de la simulación; no significa muerte/destrucción.
-6. El origen no contiene un pipeline general de eventos/efectos/postacciones. En destino existen pipelines acotados de acciones/postacciones y despacho de eventos; la aplicación y el lifecycle de efectos siguen pendientes.
+6. El origen no contiene un pipeline general de eventos/efectos/postacciones. En destino existen pipelines acotados de acciones/postacciones, despacho de eventos y lifecycle de efectos sobre snapshots; la aplicación semántica de payloads al estado del juego y la integración end-to-end siguen pendientes.
 7. No se añade ECS, carga dinámica de plugins, event sourcing, scripting ni editor sin casos de uso verificables.
 
 ## I. Reinspección y CI
