@@ -1,6 +1,6 @@
 # Inventario de migración: Game-Logic-motor
 
-Este documento resume la migración. Para el detalle archivo por archivo —responsabilidad, dependencias/acoplamientos, pruebas, clasificación y destino— consulta el inventario completo en source-inventory-detailed.md.
+Este documento resume la migración. Para el detalle archivo por archivo —responsabilidad, dependencias/acoplamientos, pruebas, clasificación y destino— consulta el [inventario completo](source-inventory-detailed.md).
 
 **Fuente:** RobertDeva/Game-Logic-motor, rama main  
 **HEAD verificado:** c63d0f7dd182d6c7a15a54da552282f17e4e56e2  
@@ -43,7 +43,6 @@ Mantener fuera del Core: PlayerCharacter, PlayerClass, PlayerClassDefaults, Char
 - El repositorio fuente permanece intacto; su HEAD y árbol se verificaron de nuevo el 1 de diciembre.
 - El inventario detallado conserva la clasificación archivo por archivo de los 130 archivos fuente.
 - Core, Resources y Runtime mantienen proyectos separados. Runtime solo referencia Core; Resources no incorpora una dependencia artificial.
-- La CI de la rama de trabajo pasó para los cambios previos de lifecycle y configuración de dependencias.
-- El reducer genérico se implementa en Runtime y requiere validación de CI antes de considerarse aceptado.
+- La reducción semántica genérica está implementada y validada en CI: los efectos instantáneos respetan el orden causal y los persistentes se proyectan desde el estado base y el snapshot final.
 - La integración end-to-end con acciones, eventos y un juego cliente sigue pendiente.
 - PR #1 continúa abierto como borrador; no se ha integrado en main.

@@ -12,19 +12,19 @@ Resources es optativo y no impone políticas de gasto, regeneración o costes. N
 
 ## Documentación
 
-- Arquitectura: docs/architecture/overview.md
-- Inventario de migración: docs/migration/source-inventory.md
-- Inventario detallado archivo por archivo: docs/migration/source-inventory-detailed.md
-- Dependencias: docs/dependencies.md
-- Ejecución de acciones: docs/runtime/action-execution.md
-- Despacho de eventos: docs/runtime/event-dispatch.md
-- Ciclo de vida de efectos: docs/runtime/effect-lifecycle.md
-- Reducción semántica de efectos: docs/runtime/effect-reduction.md
-- Hoja de ruta: docs/roadmap.md
-- Decisiones arquitectónicas: docs/adr/
+- [Arquitectura](docs/architecture/overview.md)
+- [Inventario de migración](docs/migration/source-inventory.md)
+- [Inventario detallado archivo por archivo](docs/migration/source-inventory-detailed.md)
+- [Dependencias](docs/dependencies.md)
+- [Ejecución de acciones](docs/runtime/action-execution.md)
+- [Despacho de eventos](docs/runtime/event-dispatch.md)
+- [Ciclo de vida de efectos](docs/runtime/effect-lifecycle.md)
+- [Reducción semántica de efectos](docs/runtime/effect-reduction.md)
+- [Hoja de ruta](docs/roadmap.md)
+- [Decisiones arquitectónicas](docs/adr/)
 
 ## Validación
 
-La CI ejecuta restore, build y test de FrameworkMultijuegos.sln con .NET 8. La rama de trabajo contiene la implementación de reducers y sus pruebas; consultar el Pull Request #1 y sus workflows para el resultado validado más reciente.
+La CI ejecuta restore, build y test de FrameworkMultijuegos.sln con .NET 8. La rama de trabajo contiene la implementación de reducers y sus pruebas; consultar el [Pull Request #1](https://github.com/RobertDeva/Framework-multijuegos/pull/1) y sus workflows para el resultado validado más reciente.
 
-El repositorio fuente Game-Logic-motor se utiliza como referencia y permanece sin modificaciones.
+El repositorio fuente [Game-Logic-motor](https://github.com/RobertDeva/Game-Logic-motor) se utiliza como referencia y permanece sin modificaciones.
