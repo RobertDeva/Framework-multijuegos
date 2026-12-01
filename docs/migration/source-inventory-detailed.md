@@ -3,7 +3,7 @@
 **HEAD de origen verificado:** `c63d0f7dd182d6c7a15a54da552282f17e4e56e2` (`main`)  
 **Árbol Git:** `67ac67b6c0ce84d255406eb63ba618a172b7a6bc`  
 **Destino:** `RobertDeva/Framework-multijuegos`  
-**Revisión:** 2026-11-30
+**Revisión:** 2026-12-01
 
 Este documento detalla los 130 archivos versionados del origen. Los 56 archivos C# de producción y los 31 de pruebas se enumeran individualmente. También se inventarían los 32 Markdown, cinco proyectos .NET y seis archivos de configuración.
 
@@ -117,8 +117,7 @@ Clasificación: **Core** = mecanismo independiente de juego; **Módulo** = capac
 | `docs/architecture.md` | Arquitectura ME | ME | Mantener; arquitectura neutral en destino |
 | `docs/boss-phase-transitions.md` | Fases de jefes | ME | Mantener |
 | `docs/boss-reward-catalog-simulation.md` | Catálogo/simulación de recompensas | Balance ME | Mantener |
-| `docs/combat-action-validation.md` | Validación de acciones de combate | Mixto | Referencia de módulo |
-| `docs/combat-impact-application.md` | Aplicación de impacto | Mixto | Referencia de módulo |
+| `docs/combat-action-validation.md` | Validación de acciones de combate | Mixto | Referencia de módulo || `docs/combat-impact-application.md` | Aplicación de impacto | Mixto | Referencia de módulo |
 | `docs/combat-mathematical-model.md` | Fórmulas y balance | ME | No convertir en regla genérica |
 | `docs/combat-resource-state-foundation.md` | Recursos en combate | Mixto | Referencia de módulo |
 | `docs/defensive-damage-calculation.md` | Daño defensivo | ME | Mantener |
@@ -193,7 +192,11 @@ Clasificación: **Core** = mecanismo independiente de juego; **Módulo** = capac
 
 `EventDispatchPipeline` consume un lote explícito de eventos en FIFO, evalúa filtros y handlers en orden de registro y permite que los handlers planifiquen nuevos eventos e intenciones de efecto. La cascada tiene límites predeterminados de 1.024 eventos, 10.000 evaluaciones de handlers y 10.000 intenciones de efecto, con techos duros de 10.000, 100.000 y 100.000 respectivamente. Los lotes iniciales y los eventos derivados se cuentan antes de ampliar la cola; los snapshots de outputs de cada handler también están acotados. Si falla cualquier handler o se supera un límite, el reporte conserva la traza procesada y descarta los outputs planificados.
 
-Ambos pipelines requieren handlers deterministas y sin mutaciones externas. El descarte de outputs no equivale a rollback de estado externo. El lifecycle de efectos ya está implementado sobre snapshots, incluyendo stacking inicial, duración, expiración, retirada por fuente y un registro ordenado de transiciones. La aplicación semántica de payloads al estado del juego sigue pendiente.
+Ambos pipelines requieren handlers deterministas y sin mutaciones externas. El descarte de outputs no equivale a rollback de estado externo. El lifecycle de efectos está implementado sobre snapshots, incluyendo stacking inicial, duración, expiración, retirada por fuente y un registro ordenado de transiciones.
+
+`EffectReductionPipeline` consume el registro ordenado. Reconstruye el conjunto activo inicial desde el snapshot final, reproduce las transiciones y proporciona a cada efecto instantáneo la colección de efectos persistentes vigentes en ese punto. Después calcula una proyección persistente completa desde el estado base actualizado y el snapshot final. Los reducers son contratos del juego/módulo, deben ser puros y deterministas, y no mutar entradas ni estado externo. Si falla lifecycle o cualquier reducer, no se publica estado intermedio ni proyección efectiva; se devuelve la referencia del estado base de entrada. Esta garantía depende de la pureza y la inmutabilidad: no es rollback de mutaciones externas.
+
+La composición end-to-end de acciones, eventos, lifecycle y reducers con un módulo o juego real sigue pendiente. No se implementa un scheduler de ticks periódicos ni persistencia de efectos.
 
 ## H. Límites y riesgos
 
@@ -216,6 +219,7 @@ Ambos pipelines requieren handlers deterministas y sin mutaciones externas. El d
 - Commit documental actual `7fb3c6fab5ce640e5e8440699d376c07c93700ce`: CI de push y PR exitosa; no cambia código.
 - La última actualización documental previa fue validada por CI (ejecución `45919552547`): restore/build/test exitosos.
 - Commit de despacho de eventos `f5bf6f7e19a5dc518266d7d27d504bee4b45e306`: CI de push `46137075038` y CI de PR `46137070751` exitosas; 50 pruebas aprobadas (Core 23, Resources 9, Runtime 18), cero warnings y cero errores.
-- Endurecimiento de límites de cascada `b3d76f8133bb7444c3880b4df5cc10c1c318282b`: CI de push `46137488586` y CI de PR `46137484940` exitosas; 53 pruebas aprobadas (Core 23, Resources 9, Runtime 21), cero warnings y cero errores. PR #1 permanece abierto como borrador y sin merge.
+- Endurecimiento de límites de cascada `b3d76f8133bb7444c3880b4df5cc10c1c318282b`: CI de push `46137488586` y CI de PR `46137484940` exitosas; 53 pruebas aprobadas (Core 23, Resources 9, Runtime 21), cero warnings y cero errores.
+- Reducción semántica de efectos `18b592e84bf19b46eb1f0096b0ceb2a882e36daf`: CI de push `46629858475` y CI de PR `46629873794` exitosas; 74 pruebas aprobadas (Core 23, Resources 9, Runtime 42), cero warnings y cero errores. PR #1 permanece abierto como borrador y sin merge.
 
 Actualizar este inventario si cambia el HEAD de origen o se incorpora una extracción nueva.
