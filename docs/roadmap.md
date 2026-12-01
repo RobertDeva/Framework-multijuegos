@@ -13,9 +13,9 @@
 - [x] Ciclo de vida técnico Active/Removed mediante EntityBase.
 - [x] ActionId, ActionDefinition y evaluación de condiciones.
 - [x] Pruebas unitarias de invariantes y errores.
-- CI exitosa en commit `e73cea1e5c37b9f994645c9c32d5bdf997c9bc39`.
+- CI exitosa en commit e73cea1e5c37b9f994645c9c32d5bdf997c9bc39.
 
-## Fase 2 — Runtime (vertical slice de acciones/eventos/lifecycle implementada; integración pendiente)
+## Fase 2 — Runtime (planificación y reducción implementadas; composición global pendiente)
 - [x] Registro explícito de definiciones y handlers.
 - [x] Ejecución de múltiples postacciones anidadas en profundidad primero y orden determinista.
 - [x] Detección de ciclos por ActionId en la ruta de ancestros.
@@ -25,13 +25,16 @@
 - [x] Despacho explícito de eventos con filtros/handlers registrados, orden determinista, cola FIFO y límites de cascada.
 - [x] Modelo y lifecycle de efectos: lifetime instantáneo/permanente/temporizado, stacking inicial, expiración y retirada por fuente sobre snapshots.
 - [x] Registro ordenado de transiciones de lifecycle para preservar expiración, sustitución, aplicación y retirada en su orden causal.
-- [ ] Aplicación semántica de payloads y evaluación de efectos persistentes mediante reducers/adapters del cliente.
-- [ ] Pruebas de integración de acciones + eventos + efectos con un módulo/juego real.
-- [ ] Garantías de transacción del estado del juego: solo podrán afirmarse para reducers puros o almacenamiento transaccional verificable.
+- [x] Contrato de reducers puros para solicitudes instantáneas y proyección persistente.
+- [x] Reconstrucción/reproducción determinista del conjunto activo para que cada efecto instantáneo observe los efectos vigentes en su transición.
+- [x] Publicación atómica de estado base/proyección: errores y excepciones no publican estados intermedios.
+- [ ] Integración end-to-end de acciones + eventos + lifecycle + reducción con un módulo/juego real.
+- [ ] Coordinación transaccional global; solo afirmar rollback donde exista inmutabilidad o almacenamiento transaccional verificable.
+- [ ] Ticks periódicos/scheduler de efectos, únicamente si un caso de uso lo exige.
 
 ## Fase 3 — Módulos compartidos
 - [x] Primer módulo opcional Resources: ResourceId y ResourcePool como estado acotado/inmutable.
-- [ ] Estadísticas genéricas: falta evaluador efectivo, lifecycle y políticas de stacking.
+- [ ] Estadísticas genéricas: evaluador de estadísticas efectivo y contrato de stacking configurables.
 - [ ] Combate configurable como módulo opcional.
 - [ ] Pruebas con reglas distintas de Mythical Exodus.
 
