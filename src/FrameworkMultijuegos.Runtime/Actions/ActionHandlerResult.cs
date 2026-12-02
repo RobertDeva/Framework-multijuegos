@@ -3,8 +3,9 @@ using FrameworkMultijuegos.Core.Primitives;
 namespace FrameworkMultijuegos.Runtime.Actions;
 
 /// <summary>
-/// Immutable outputs from planning one action: nested postactions, events and effect intents.
-/// A failed result cannot publish partial outputs.
+/// Bounded snapshots of the outputs planned by one action handler.
+/// Collection wrappers are shallow: generic values are retained by reference and must be immutable
+/// or treated as immutable by the handler and every consumer.
 /// </summary>
 public sealed class ActionHandlerResult<TContext, TEvent, TEffect>
     where TEvent : notnull
@@ -13,26 +14,15 @@ public sealed class ActionHandlerResult<TContext, TEvent, TEffect>
     private ActionHandlerResult(
         bool isSuccess,
         GameError? error,
-        IEnumerable<ActionInvocation<TContext>> postActions,
-        IEnumerable<TEvent> events,
-        IEnumerable<TEffect> effects)
+        ActionInvocation<TContext>[] postActions,
+        TEvent[] events,
+        TEffect[] effects)
     {
-        var postActionSnapshot = postActions.ToArray();
-        var eventSnapshot = events.ToArray();
-        var effectSnapshot = effects.ToArray();
-
-        if (postActionSnapshot.Any(item => item is null))
-            throw new ArgumentException("Postactions cannot contain null entries.", nameof(postActions));
-        if (eventSnapshot.Any(item => item is null))
-            throw new ArgumentException("Events cannot contain null entries.", nameof(events));
-        if (effectSnapshot.Any(item => item is null))
-            throw new ArgumentException("Effects cannot contain null entries.", nameof(effects));
-
         IsSuccess = isSuccess;
         Error = error;
-        PostActions = Array.AsReadOnly(postActionSnapshot);
-        Events = Array.AsReadOnly(eventSnapshot);
-        Effects = Array.AsReadOnly(effectSnapshot);
+        PostActions = Array.AsReadOnly(postActions);
+        Events = Array.AsReadOnly(events);
+        Effects = Array.AsReadOnly(effects);
     }
 
     public bool IsSuccess { get; }
@@ -45,11 +35,41 @@ public sealed class ActionHandlerResult<TContext, TEvent, TEffect>
         IEnumerable<ActionInvocation<TContext>>? postActions = null,
         IEnumerable<TEvent>? events = null,
         IEnumerable<TEffect>? effects = null) =>
-        new(true, null, postActions ?? [], events ?? [], effects ?? []);
+        new(
+            true,
+            null,
+            Snapshot(postActions ?? [], ActionHandlerOutputKind.PostActions, nameof(postActions)),
+            Snapshot(events ?? [], ActionHandlerOutputKind.Events, nameof(events)),
+            Snapshot(effects ?? [], ActionHandlerOutputKind.Effects, nameof(effects)));
 
     public static ActionHandlerResult<TContext, TEvent, TEffect> Failure(GameError error)
     {
         ArgumentNullException.ThrowIfNull(error);
         return new(false, error, [], [], []);
+    }
+
+    private static T[] Snapshot<T>(
+        IEnumerable<T> values,
+        ActionHandlerOutputKind outputKind,
+        string parameterName)
+    {
+        var snapshot = new List<T>();
+
+        using var enumerator = values.GetEnumerator();
+        while (enumerator.MoveNext())
+        {
+            if (snapshot.Count >= ActionExecutionLimits.MaximumSupportedOutputsPerHandler)
+                throw new ActionHandlerOutputLimitException(
+                    outputKind,
+                    ActionExecutionLimits.MaximumSupportedOutputsPerHandler);
+
+            var value = enumerator.Current;
+            if (value is null)
+                throw new ArgumentException("Output collections cannot contain null entries.", parameterName);
+
+            snapshot.Add(value);
+        }
+
+        return snapshot.ToArray();
     }
 }

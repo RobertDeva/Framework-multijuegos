@@ -42,7 +42,9 @@ RemoveBySource(sourceId) retira todas las instancias activas cuya fuente coincid
 
 ## Inmutabilidad, límites y fallos
 
-Los estados y colecciones expuestos son snapshots de solo lectura. Los payloads se conservan por referencia: el cliente debe suministrar payloads inmutables o tratarlos como inmutables.
+Los estados y colecciones expuestos son snapshots estructurales de solo lectura. Los payloads se conservan por referencia; el Runtime no hace deep clone ni puede inferir si un tipo genérico es inmutable. Los clientes deben suministrar payloads profundamente inmutables o tratarlos como inmutables mientras cualquier snapshot activo pueda referenciarlos. Un `record` con una lista mutable o un `IReadOnlyList` que envuelva objetos mutables no es automáticamente profundamente inmutable.
+
+Los handlers de acciones/eventos que producen estas solicitudes tampoco deben mutar payloads, contexto, eventos ni estado externo. Las mutaciones de dominio se expresan como intenciones y se aplican en una etapa controlada.
 
 Límites predeterminados: 10.000 aplicaciones por lote y 10.000 efectos activos. Techos duros: 100.000 para cada límite.
 
@@ -50,9 +52,9 @@ Si un lote excede límites, un instante de expiración desborda el reloj o no se
 
 ## Composición
 
-La etapa de eventos devuelve intenciones de efecto. El cliente puede pasarlas al pipeline de lifecycle con el instante lógico actual. Después, EffectReductionPipeline procesa el reporte exitoso: aplica las solicitudes instantáneas en orden causal y calcula la proyección persistente final. La coordinación global de acciones, eventos, lifecycle y reducers todavía está pendiente.
+La etapa de eventos devuelve intenciones de efecto. El cliente puede pasarlas al pipeline de lifecycle con el instante lógico actual. Después, EffectReductionPipeline procesa el reporte exitoso: aplica las solicitudes instantáneas en orden causal y calcula la proyección persistente final.
 
-No se incorpora un scheduler global, bus ambiental, concurrencia, persistencia, replay ni event sourcing.
+Estas etapas se pueden componer manualmente, pero la coordinación global de acciones, eventos, lifecycle y reducers sigue pendiente. No se incorpora un scheduler global, bus ambiental, concurrencia, persistencia, replay ni event sourcing.
 
 ## Registro ordenado de transiciones
 

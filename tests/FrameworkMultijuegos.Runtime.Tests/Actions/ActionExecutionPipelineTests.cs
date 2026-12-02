@@ -178,6 +178,167 @@ public sealed class ActionExecutionPipelineTests
     }
 
     [Fact]
+    public void BoundsHandlerOutputEnumerationAtHardCap()
+    {
+        var yielded = 0;
+
+        IEnumerable<ActionInvocation<int>> InfinitePostActions()
+        {
+            while (true)
+            {
+                yielded++;
+                yield return Invoke("child", yielded);
+            }
+        }
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            ActionHandlerResult<int, string, string>.Success(postActions: InfinitePostActions()));
+
+        Assert.Contains("PostActions", exception.Message);
+        Assert.Equal(ActionExecutionLimits.MaximumSupportedOutputsPerHandler + 1, yielded);
+    }
+
+    [Fact]
+    public void EnforcesPerHandlerPostActionLimitBeforeInvokingChildren()
+    {
+        var childCalls = 0;
+        var pipeline = new ActionExecutionPipeline<int, string, string>(
+        [
+            Registration("root", _ => ActionHandlerResult<int, string, string>.Success(
+                [Invoke("child", 2), Invoke("child", 3)])),
+            Registration("child", _ =>
+            {
+                childCalls++;
+                return ActionHandlerResult<int, string, string>.Success();
+            })
+        ],
+        new ActionExecutionLimits(maximumPostActionsPerHandler: 1));
+
+        var report = pipeline.Execute(Invoke("root", 1));
+
+        Assert.False(report.IsSuccess);
+        Assert.Equal("action.post_actions_per_handler_limit_exceeded", report.Failure!.Error.Code);
+        Assert.Equal(["root"], report.AttemptedActions.Select(id => id.Value));
+        Assert.Equal(0, childCalls);
+        Assert.Empty(report.Events);
+        Assert.Empty(report.Effects);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EnforcesPerHandlerEventAndEffectLimits(bool emitEvents)
+    {
+        var result = emitEvents
+            ? ActionHandlerResult<int, string, string>.Success(events: ["one", "two"])
+            : ActionHandlerResult<int, string, string>.Success(effects: ["one", "two"]);
+        var limits = emitEvents
+            ? new ActionExecutionLimits(maximumEventsPerHandler: 1)
+            : new ActionExecutionLimits(maximumEffectsPerHandler: 1);
+        var pipeline = new ActionExecutionPipeline<int, string, string>(
+            [Registration("root", _ => result)],
+            limits);
+
+        var report = pipeline.Execute(Invoke("root", 1));
+
+        Assert.False(report.IsSuccess);
+        Assert.Equal(
+            emitEvents
+                ? "action.events_per_handler_limit_exceeded"
+                : "action.effects_per_handler_limit_exceeded",
+            report.Failure!.Error.Code);
+        Assert.Empty(report.Events);
+        Assert.Empty(report.Effects);
+    }
+
+    [Fact]
+    public void EnforcesTotalScheduledPostActionLimitBeforeInvokingChildren()
+    {
+        var childCalls = 0;
+        var pipeline = new ActionExecutionPipeline<int, string, string>(
+        [
+            Registration("root", _ => ActionHandlerResult<int, string, string>.Success(
+                [Invoke("child", 2), Invoke("child", 3)])),
+            Registration("child", _ =>
+            {
+                childCalls++;
+                return ActionHandlerResult<int, string, string>.Success();
+            })
+        ],
+        new ActionExecutionLimits(maximumScheduledPostActions: 1));
+
+        var report = pipeline.Execute(Invoke("root", 1));
+
+        Assert.False(report.IsSuccess);
+        Assert.Equal("action.scheduled_post_action_limit_exceeded", report.Failure!.Error.Code);
+        Assert.Equal(["root"], report.AttemptedActions.Select(id => id.Value));
+        Assert.Equal(0, childCalls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EnforcesTotalEventAndEffectLimitsAcrossTheTree(bool emitEvents)
+    {
+        var rootResult = emitEvents
+            ? ActionHandlerResult<int, string, string>.Success(
+                [Invoke("child", 2)],
+                ["root"])
+            : ActionHandlerResult<int, string, string>.Success(
+                [Invoke("child", 2)],
+                effects: ["root"]);
+        var childResult = emitEvents
+            ? ActionHandlerResult<int, string, string>.Success(events: ["child"])
+            : ActionHandlerResult<int, string, string>.Success(effects: ["child"]);
+        var limits = emitEvents
+            ? new ActionExecutionLimits(maximumEvents: 1)
+            : new ActionExecutionLimits(maximumEffects: 1);
+        var pipeline = new ActionExecutionPipeline<int, string, string>(
+        [
+            Registration("root", _ => rootResult),
+            Registration("child", _ => childResult)
+        ],
+        limits);
+
+        var report = pipeline.Execute(Invoke("root", 1));
+
+        Assert.False(report.IsSuccess);
+        Assert.Equal(
+            emitEvents ? "action.event_tree_limit_exceeded" : "action.effect_tree_limit_exceeded",
+            report.Failure!.Error.Code);
+        Assert.Empty(report.Events);
+        Assert.Empty(report.Effects);
+    }
+
+    [Fact]
+    public void RejectsNullEntriesInHandlerOutputs()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            ActionHandlerResult<int, string, string>.Success(events: new string[] { null! }));
+    }
+
+    [Fact]
+    public void ImmutableContextsCanBePassedToNestedActionsWithoutMutatingTheParentContext()
+    {
+        var originalContext = new ImmutableContext(10);
+        var pipeline = new ActionExecutionPipeline<ImmutableContext, string, string>(
+        [
+            ContextRegistration("root", context => ActionHandlerResult<ImmutableContext, string, string>.Success(
+                [new ActionInvocation<ImmutableContext>(
+                    new ActionId("child"),
+                    context with { Value = context.Value + 1 })])),
+            ContextRegistration("child", context => ActionHandlerResult<ImmutableContext, string, string>.Success(
+                events: [context.Value.ToString()]))
+        ]);
+
+        var report = pipeline.Execute(new ActionInvocation<ImmutableContext>(new ActionId("root"), originalContext));
+
+        Assert.True(report.IsSuccess);
+        Assert.Equal(10, originalContext.Value);
+        Assert.Equal(["11"], report.Events);
+    }
+
+    [Fact]
     public void RejectsDuplicateRegistrationsAndUnknownInvocations()
     {
         var registration = Registration("same", _ => ActionHandlerResult<int, string, string>.Success());
@@ -193,12 +354,16 @@ public sealed class ActionExecutionPipelineTests
     }
 
     [Fact]
-    public void RejectsUnsafeExecutionLimits()
+    public void RejectsUnsafeExecutionAndOutputLimits()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ActionExecutionLimits(-1, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ActionExecutionLimits(ActionExecutionLimits.MaximumSupportedDepth + 1, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ActionExecutionLimits(0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ActionExecutionLimits(maximumEventsPerHandler: ActionExecutionLimits.MaximumSupportedOutputsPerHandler + 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new ActionExecutionLimits(maximumEffects: ActionExecutionLimits.MaximumSupportedEffects + 1));
     }
 
     private static ActionInvocation<int> Invoke(string id, int context) =>
@@ -210,6 +375,23 @@ public sealed class ActionExecutionPipelineTests
         new(
             new ActionDefinition<int>(new ActionId(id), new ConditionSet<int>([])),
             new DelegateHandler(execute));
+
+    private static ActionRegistration<ImmutableContext, string, string> ContextRegistration(
+        string id,
+        Func<ImmutableContext, ActionHandlerResult<ImmutableContext, string, string>> execute) =>
+        new(
+            new ActionDefinition<ImmutableContext>(new ActionId(id), new ConditionSet<ImmutableContext>([])),
+            new ImmutableContextDelegateHandler(execute));
+
+    private sealed record ImmutableContext(int Value);
+
+    private sealed class ImmutableContextDelegateHandler(
+        Func<ImmutableContext, ActionHandlerResult<ImmutableContext, string, string>> execute)
+        : IActionHandler<ImmutableContext, string, string>
+    {
+        public ActionHandlerResult<ImmutableContext, string, string> Execute(ImmutableContext context) =>
+            execute(context);
+    }
 
     private sealed class DelegateHandler(
         Func<int, ActionHandlerResult<int, string, string>> execute)

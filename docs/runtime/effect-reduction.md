@@ -26,7 +26,7 @@ El conjunto se presenta en orden ascendente de InstanceId, que es el orden estab
 
 Las transiciones Ignored no alteran el conjunto. Las transiciones Applied y Removed cambian el conjunto, pero no ejecutan reducers incrementales: la proyección persistente final se deriva del conjunto completo.
 
-## Contrato de pureza y atomicidad
+## Contrato de pureza e inmutabilidad
 
 Los reducers deben ser:
 - deterministas para las mismas entradas;
@@ -34,7 +34,9 @@ Los reducers deben ser:
 - no mutantes respecto al estado base, payloads y snapshots recibidos;
 - explícitos al fallar mediante Result<T>.
 
-Los estados base y efectivos deben ser valores inmutables o tratarse como inmutables. El Runtime mantiene los estados intermedios localmente y solo devuelve el nuevo estado base y la proyección efectiva si todas las operaciones tienen éxito. Ante un error o excepción, devuelve la referencia exacta del estado base de entrada y no publica una proyección.
+Los genéricos se pasan por referencia. Los snapshots de colecciones y las interfaces de solo lectura no garantizan deep immutability de los objetos que contienen. Los estados base/efectivos y todos los objetos alcanzables desde payloads deben ser valores profundamente inmutables o tratarse como inmutables durante la reducción. Se recomienda copy-on-write cuando un reducer necesite producir un nuevo estado.
+
+El Runtime mantiene los estados intermedios localmente y solo devuelve el nuevo estado base y la proyección efectiva si todas las operaciones tienen éxito. Ante un error o excepción, devuelve la referencia exacta del estado base de entrada y no publica una proyección.
 
 Esto es atomicidad de publicación bajo el contrato de pureza, no rollback de objetos mutables ni de efectos externos. El pipeline captura excepciones de reducers y las convierte en errores estables, pero no puede deshacer mutaciones que un reducer incumplidor haya realizado.
 

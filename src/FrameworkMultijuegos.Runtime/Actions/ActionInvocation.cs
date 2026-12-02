@@ -2,7 +2,10 @@ using FrameworkMultijuegos.Core.Actions;
 
 namespace FrameworkMultijuegos.Runtime.Actions;
 
-/// <summary>A single invocation of a registered action with its explicit context.</summary>
+/// <summary>
+/// A single invocation of a registered action with its explicit context.
+/// The context is retained by reference; it is not deeply copied or made immutable by the Runtime.
+/// </summary>
 public sealed class ActionInvocation<TContext>
 {
     public ActionInvocation(ActionId actionId, TContext context)

@@ -4,6 +4,11 @@ namespace FrameworkMultijuegos.Runtime.Effects;
 /// An immutable request to apply an effect. Effect keys are supplied by the game or module;
 /// the Runtime does not define effect names, payload semantics, or target types.
 /// </summary>
+/// <remarks>
+/// <typeparamref name="TPayload"/> is retained by reference. The Runtime snapshots the containing
+/// lifecycle records and collections, not the payload object graph. Payloads must be immutable or
+/// treated as immutable for as long as any active-effect snapshot can reference them.
+/// </remarks>
 public sealed class EffectApplication<TTargetId, TSourceId, TEffectId, TPayload>
     where TTargetId : notnull
     where TSourceId : notnull

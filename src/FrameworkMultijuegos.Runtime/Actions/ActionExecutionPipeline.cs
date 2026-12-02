@@ -44,6 +44,9 @@ public sealed class ActionExecutionPipeline<TContext, TEvent, TEffect>
         var effects = new List<TEffect>();
         var activePath = new HashSet<ActionId>();
         var invocationCount = 0;
+        var scheduledPostActionCount = 0;
+        var plannedEventCount = 0;
+        var plannedEffectCount = 0;
 
         var failure = ExecuteNode(
             root,
@@ -52,7 +55,10 @@ public sealed class ActionExecutionPipeline<TContext, TEvent, TEffect>
             events,
             effects,
             activePath,
-            ref invocationCount);
+            ref invocationCount,
+            ref scheduledPostActionCount,
+            ref plannedEventCount,
+            ref plannedEffectCount);
 
         return failure is null
             ? new ActionExecutionReport<TEvent, TEffect>(attemptedActions, events, effects, null)
@@ -70,7 +76,10 @@ public sealed class ActionExecutionPipeline<TContext, TEvent, TEffect>
         List<TEvent> events,
         List<TEffect> effects,
         HashSet<ActionId> activePath,
-        ref int invocationCount)
+        ref int invocationCount,
+        ref int scheduledPostActionCount,
+        ref int plannedEventCount,
+        ref int plannedEffectCount)
     {
         var actionId = invocation.ActionId;
 
@@ -135,6 +144,14 @@ public sealed class ActionExecutionPipeline<TContext, TEvent, TEffect>
                 if (handlerResult is null)
                     throw new InvalidOperationException("An action handler returned a null result.");
             }
+            catch (ActionHandlerOutputLimitException exception)
+            {
+                return Failure(
+                    actionId,
+                    "action.handler_output_limit_exceeded",
+                    $"The handler exceeded the hard snapshot limit for {exception.OutputKind}.",
+                    depth);
+            }
             catch (Exception)
             {
                 return Failure(actionId, "action.handler_failed",
@@ -149,8 +166,18 @@ public sealed class ActionExecutionPipeline<TContext, TEvent, TEffect>
                     depth);
             }
 
-            events.AddRange(handlerResult.Events);
-            effects.AddRange(handlerResult.Effects);
+            var outputFailure = ValidateAndAccumulateOutputs(
+                actionId,
+                handlerResult,
+                depth,
+                events,
+                effects,
+                ref scheduledPostActionCount,
+                ref plannedEventCount,
+                ref plannedEffectCount);
+
+            if (outputFailure is not null)
+                return outputFailure;
 
             foreach (var postAction in handlerResult.PostActions)
             {
@@ -161,7 +188,10 @@ public sealed class ActionExecutionPipeline<TContext, TEvent, TEffect>
                     events,
                     effects,
                     activePath,
-                    ref invocationCount);
+                    ref invocationCount,
+                    ref scheduledPostActionCount,
+                    ref plannedEventCount,
+                    ref plannedEffectCount);
 
                 if (postActionFailure is not null)
                     return postActionFailure;
@@ -173,6 +203,49 @@ public sealed class ActionExecutionPipeline<TContext, TEvent, TEffect>
         {
             activePath.Remove(actionId);
         }
+    }
+
+    private ActionExecutionFailure? ValidateAndAccumulateOutputs(
+        ActionId actionId,
+        ActionHandlerResult<TContext, TEvent, TEffect> handlerResult,
+        int depth,
+        List<TEvent> events,
+        List<TEffect> effects,
+        ref int scheduledPostActionCount,
+        ref int plannedEventCount,
+        ref int plannedEffectCount)
+    {
+        if (handlerResult.PostActions.Count > _limits.MaximumPostActionsPerHandler)
+            return Failure(actionId, "action.post_actions_per_handler_limit_exceeded",
+                "The action handler exceeded its configured postaction output limit.", depth);
+
+        if (handlerResult.Events.Count > _limits.MaximumEventsPerHandler)
+            return Failure(actionId, "action.events_per_handler_limit_exceeded",
+                "The action handler exceeded its configured event output limit.", depth);
+
+        if (handlerResult.Effects.Count > _limits.MaximumEffectsPerHandler)
+            return Failure(actionId, "action.effects_per_handler_limit_exceeded",
+                "The action handler exceeded its configured effect output limit.", depth);
+
+        if (handlerResult.PostActions.Count > _limits.MaximumScheduledPostActions - scheduledPostActionCount)
+            return Failure(actionId, "action.scheduled_post_action_limit_exceeded",
+                "The action tree exceeded its configured total scheduled-postaction limit.", depth);
+
+        if (handlerResult.Events.Count > _limits.MaximumEvents - plannedEventCount)
+            return Failure(actionId, "action.event_tree_limit_exceeded",
+                "The action tree exceeded its configured total event output limit.", depth);
+
+        if (handlerResult.Effects.Count > _limits.MaximumEffects - plannedEffectCount)
+            return Failure(actionId, "action.effect_tree_limit_exceeded",
+                "The action tree exceeded its configured total effect output limit.", depth);
+
+        scheduledPostActionCount += handlerResult.PostActions.Count;
+        plannedEventCount += handlerResult.Events.Count;
+        plannedEffectCount += handlerResult.Effects.Count;
+        events.AddRange(handlerResult.Events);
+        effects.AddRange(handlerResult.Effects);
+
+        return null;
     }
 
     private static ActionExecutionFailure Failure(
