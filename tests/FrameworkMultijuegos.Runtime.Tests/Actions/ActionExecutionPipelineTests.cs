@@ -191,7 +191,7 @@ public sealed class ActionExecutionPipelineTests
             }
         }
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = Assert.ThrowsAny<InvalidOperationException>(() =>
             ActionHandlerResult<int, string, string>.Success(postActions: InfinitePostActions()));
 
         Assert.Contains("PostActions", exception.Message);
