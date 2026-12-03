@@ -29,8 +29,9 @@
 - [x] Contrato de reducers puros para solicitudes instantáneas y proyección persistente.
 - [x] Reconstrucción/reproducción determinista del conjunto activo para que cada efecto instantáneo observe los efectos vigentes en su transición.
 - [x] Publicación de estado base/proyección solo al completar los reducers; no se promete rollback de efectos externos.
-- [ ] Coordinación end-to-end de acciones + eventos + lifecycle + reducción con fases, contextos observados, propagación causal y límites de fallo explícitos.
+- [ ] Coordinación end-to-end de acciones + eventos + lifecycle + reducción con fases, contextos observados, propagación causal y límites de fallo explícitos. Contrato de diseño propuesto en docs/runtime/simulation-coordination.md y ADR 0012; todavía no implementado.
 - [ ] Pruebas de integración entre subsistemas cuando exista el coordinador; por ahora las composiciones son manuales.
+- [ ] Resolver decisiones abiertas del contrato: eventos externos iniciales, forma acotada del diagnóstico y presupuestos agregados; después implementar por etapas.
 - [ ] Ticks periódicos/scheduler de efectos, únicamente si un caso de uso lo exige.
 
 ## Fase 3 — Módulos compartidos
