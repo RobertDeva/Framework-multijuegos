@@ -10,16 +10,18 @@ El coordinador será un orquestador explícito de una sola operación de simulac
 
 No define reglas de dominio, semántica de payloads, prioridades universales, política de stacking adicional ni actualización implícita de entidades.
 
-## Entrada conceptual
+## Entrada conceptual de la primera versión
 
 Una operación recibe explícitamente:
 - contexto de planificación genérico;
 - acción raíz y registro/configuración de acciones;
 - registro de handlers de eventos;
 - snapshot de efectos persistentes activos;
-- instante lógico now;
+- instante lógico `now`;
 - estado base autoritativo;
 - reducer de efectos y límites de coordinación.
+
+**No se aceptan eventos externos iniciales en la primera versión.** Los eventos iniciales deben proceder del árbol de acciones. Esta restricción mantiene un único origen causal y evita introducir un segundo mecanismo de entrada que necesite reglas propias de orden, autorización y diagnóstico. Si un cliente necesita iniciar la operación por un hecho externo, lo representará mediante una acción raíz explícita. Esta decisión podrá revisarse cuando exista un caso real que no pueda modelarse así.
 
 Los registros, contexto, eventos, payloads, estado y snapshots genéricos se consideran profundamente inmutables durante toda la operación. El coordinador no clona genéricos ni puede impedir mutaciones arbitrarias. Los clientes deben usar valores inmutables o copy-on-write.
 
@@ -29,7 +31,7 @@ Los registros, contexto, eventos, payloads, estado y snapshots genéricos se con
 2. **Planificación de acciones.** Ejecuta el árbol depth-first. Los handlers observan el contexto de entrada de la operación; las postacciones reciben el contexto explícito que ya define el contrato de acciones. Los outputs solo se aceptan si el árbol completo tiene éxito.
 3. **Despacho de eventos.** El lote inicial del dispatcher se forma con los eventos de acciones. El dispatcher procesa FIFO y los eventos derivados se anexan al final. Todos los handlers observan el contexto de dispatch suministrado; no reciben automáticamente un estado actualizado por reducers.
 4. **Consolidación de intenciones.** Concatena efectos de acciones en su orden de publicación, seguidos por efectos del dispatch en orden FIFO de evento, registro de handler y emisión. No deduplica ni reordena.
-5. **Lifecycle.** Aplica una sola vez el lote consolidado al snapshot de efectos de entrada en now. Las expiraciones, stacking y transiciones siguen las reglas existentes del lifecycle.
+5. **Lifecycle.** Aplica una sola vez el lote consolidado al snapshot de efectos de entrada en `now`. Las expiraciones, stacking y transiciones siguen las reglas existentes del lifecycle.
 6. **Reducción.** Consume únicamente el reporte exitoso de lifecycle y el estado base de entrada. Los instantáneos se procesan en el orden causal del registro de transiciones; la proyección persistente se calcula desde el nuevo estado base y el snapshot activo final.
 7. **Publicación.** Solo después del éxito de todas las fases se devuelve un resultado completo que contiene el nuevo estado base, la proyección efectiva, snapshot final de efectos y trazas/reportes de diagnóstico.
 
@@ -43,17 +45,40 @@ Los eventos derivados se procesan antes de lifecycle/reducción porque el dispat
 
 - La primera fase fallida detiene la operación; las siguientes no se ejecutan.
 - El resultado coordinado no publica estado base, proyección ni snapshot de efectos nuevos si cualquier fase falla.
-- Se conserva un reporte de diagnóstico que identifica fase y error; no se presentan outputs previos como estado confirmado.
+- Se conserva un reporte de diagnóstico acotado que identifica fase, código de error y contadores; no conserva payloads arbitrarios ni mensajes/excepciones sin límite.
 - El estado de entrada se devuelve/referencia sin modificación por el coordinador.
 - Esto es **atomicidad de publicación del resultado**, no rollback. Si un handler, filtro o reducer incumple el contrato y muta objetos compartidos, servicios externos, archivos, red o bases de datos, el coordinador no puede deshacerlo.
 - Las escrituras externas quedan fuera de la operación. Un cliente que requiera persistencia debe publicar después del éxito mediante su propio límite transaccional y definir idempotencia/reintentos por separado.
 - El reloj es suministrado por el cliente; el coordinador no avanza tiempo automáticamente.
 
-## Límites agregados
+## Presupuestos agregados iniciales propuestos
 
-Los límites de cada pipeline siguen vigentes. Además, la implementación deberá validar presupuestos agregados para la operación completa: invocaciones de acciones, postacciones programadas, eventos procesados/derivados, evaluaciones de handlers, intenciones de efecto, transiciones y reducers invocados. Un mismo output no podrá eludir el presupuesto por atravesar más de una fase. Cada presupuesto tendrá valor configurable, validación de configuración y techo duro documentado. Los contadores se incrementarán antes de encolar, acumular o invocar.
+Los límites locales de cada pipeline siguen vigentes. La primera versión del coordinador añadirá estos presupuestos por operación:
 
-La API deberá evitar enumeraciones diferidas sin límite y entradas iniciales masivas: aceptar snapshots ya acotados o enumerar con límite duro antes de comenzar cualquier handler.
+| Recurso | Predeterminado | Techo duro |
+|---|---:|---:|
+| Invocaciones de acciones | 10.000 | 10.000 |
+| Postacciones programadas | 10.000 | 10.000 |
+| Eventos procesados (incluidos derivados) | 10.000 | 100.000 |
+| Evaluaciones de filtros/handlers | 100.000 | 1.000.000 |
+| Intenciones de efecto | 10.000 | 100.000 |
+| Transiciones de lifecycle | 20.000 | 200.000 |
+| Invocaciones de reducers | 20.000 | 200.000 |
+
+Los valores predeterminados son deliberadamente inferiores a varios techos locales para dar margen a clientes pequeños; pueden configurarse por operación, nunca por encima del techo duro. Los contadores se incrementarán antes de encolar, acumular o invocar. Si el límite se excede, la operación falla con un código estable que identifica el presupuesto agotado.
+
+La implementación debe comprobar además la coherencia entre límites: por ejemplo, el presupuesto de reducers no puede permitir más llamadas que las transiciones de lifecycle que pueden solicitarlas. Los techos no son una promesa de memoria exacta: cada salida genérica continúa sujeta a los límites de materialización propios de su pipeline.
+
+## Diagnóstico acotado
+
+El reporte público de la primera versión contendrá:
+- fase finalizada o fallida;
+- código estable y categoría del error;
+- contadores por recurso;
+- índices de fase/evento/handler cuando estén disponibles;
+- indicador de diagnóstico truncado.
+
+No incluirá payloads, contextos, objetos de dominio, stack traces ni colecciones ilimitadas. Los detalles sensibles quedan en telemetría del cliente bajo su propia política. Cada campo textual del framework deberá tener longitud máxima documentada.
 
 ## Contratos de pureza
 
@@ -74,13 +99,15 @@ La API deberá evitar enumeraciones diferidas sin límite y entradas iniciales m
 7. Presupuesto agregado excedido entre fases, no solo dentro de una fase.
 8. Contexto/evento/payload inmutable o copy-on-write compartido por todas las fases.
 9. Handler mutante de prueba demuestra el límite: el framework no revierte mutación externa y la prueba documenta por qué tal handler viola el contrato.
-10. now se usa exactamente como se suministró; no hay avance implícito del reloj.
+10. `now` se usa exactamente como se suministró; no hay avance implícito del reloj.
+11. Se rechazan eventos externos en la primera API; el evento equivalente generado por acción sigue el orden causal documentado.
+12. Diagnósticos respetan límites de tamaño y no retienen payloads ni excepciones arbitrarias.
 
-## Decisiones todavía abiertas
+## Decisiones cerradas para la primera versión
 
-- Si los eventos externos iniciales forman parte de la primera API o solo se admiten eventos generados por acciones.
-- Forma del resultado de diagnóstico y si conserva reportes internos completos o solo resúmenes acotados.
-- Presupuestos agregados concretos y relación con los límites locales existentes.
-- Política de publicación/persistencia del cliente después del éxito.
+- **Eventos externos iniciales:** excluidos; la acción raíz es el único origen de la operación.
+- **Diagnóstico:** reporte estructurado, acotado y sin payloads/stack traces.
+- **Presupuestos:** usar la tabla anterior como defaults y techos duros iniciales.
+- **Publicación/persistencia del cliente:** fuera del coordinador; el cliente decide cómo persistir el resultado después del éxito y define idempotencia.
 
-No implementar hasta cerrar estas decisiones con pruebas de contrato.
+La implementación queda autorizada para comenzar incrementalmente sobre este contrato, siempre que cada presupuesto tenga pruebas de frontera y no se afirme rollback externo.
