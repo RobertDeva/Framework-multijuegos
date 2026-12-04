@@ -31,7 +31,8 @@
 - [x] Publicación de estado base/proyección solo al completar los reducers; no se promete rollback de efectos externos.
 - [ ] Coordinación end-to-end de acciones + eventos + lifecycle + reducción con fases, contextos observados, propagación causal y límites de fallo explícitos. Contrato de diseño propuesto en docs/runtime/simulation-coordination.md y ADR 0012; todavía no implementado.
 - [ ] Pruebas de integración entre subsistemas cuando exista el coordinador; por ahora las composiciones son manuales.
-- [ ] Resolver decisiones abiertas del contrato: eventos externos iniciales, forma acotada del diagnóstico y presupuestos agregados; después implementar por etapas.
+- [x] Cerrar el contrato inicial: solo eventos originados por la acción raíz, diagnóstico estructurado/acotado y presupuestos agregados con defaults y techos duros documentados en simulation-coordination.md.
+- [ ] Implementar SimulationCoordinator por etapas, con pruebas de frontera para cada presupuesto y fallos por fase.
 - [ ] Ticks periódicos/scheduler de efectos, únicamente si un caso de uso lo exige.
 
 ## Fase 3 — Módulos compartidos
