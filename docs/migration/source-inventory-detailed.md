@@ -210,7 +210,7 @@ La composición end-to-end de acciones, eventos, lifecycle y reducers con un mó
 
 ## I. Reinspección y CI
 
-- HEAD origen: `c63d0f7dd182d6c7a15a54da552282f17e4e56e2`; árbol `67ac67b6c0ce84d255406eb63ba618a172b7a6bc`. La comparación con `788b4a5517a3c55dbc9780826ae0692f65af1949` muestra cuatro commits y dos archivos afectados: README modificado y `docs/derived-statistics-growth-model.md` añadido; no cambió código C# del origen.
+- HEAD origen reinspeccionado el 2026-12-15: `1ebb1e21a7c0b98154de1e40bffe0a05a2ad0f68`; árbol `9990b2367ea470ddacc56298c99d6d866db446ab` (381 entradas). Respecto al baseline anterior `d7f31d99a8fd131a0b7e62ff8c34c887f46b7916`, el origen avanzó 451 commits y el compare reporta 232 archivos afectados (154 bajo `src/` o `tests/`, 67 bajo `docs/`, además de solución, workflow, README, benchmarks y contenido). La evolución incluye nuevos sistemas de coordinación/cálculo, propiedad de datos, runtime temporal/espacial y combate, pruebas y benchmarks, además de documentación de arquitectura y contenido de artes de arma. Esto se inspeccionó como referencia; no se copió ni modificó nada en el origen. **El inventario archivo por archivo de las secciones A–H sigue describiendo el baseline histórico previo y no debe interpretarse como inventario exhaustivo del HEAD actual.** La actualización completa de esa matriz requiere una auditoría diferencial por archivo antes de cualquier nueva extracción.
 - CI origen, ejecución `45895955807`: restore/build/test exitosos.
 - CI inicial destino, ejecución `45918025870`: restore/build/test exitosos.
 - Commit de ciclo de vida/acciones/condiciones `e73cea1e5c37b9f994645c9c32d5bdf997c9bc39`: CI exitosa.
