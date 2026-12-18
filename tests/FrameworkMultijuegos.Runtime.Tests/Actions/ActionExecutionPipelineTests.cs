@@ -318,6 +318,42 @@ public sealed class ActionExecutionPipelineTests
     }
 
     [Fact]
+    public void FailedActionTreeDoesNotRollbackMutationOfSharedContext()
+    {
+        var context = new MutableContext();
+        var pipeline = new ActionExecutionPipeline<MutableContext, string, string>(
+        [
+            new ActionRegistration<MutableContext, string, string>(
+                new ActionDefinition<MutableContext>(
+                    new ActionId("root"),
+                    new ConditionSet<MutableContext>([])),
+                new MutableContextDelegateHandler(_ =>
+                {
+                    context.Value = 42;
+                    return ActionHandlerResult<MutableContext, string, string>.Success(
+                        [new ActionInvocation<MutableContext>(new ActionId("child"), context)],
+                        ["planned.event"],
+                        ["planned.effect"]);
+                })),
+            new ActionRegistration<MutableContext, string, string>(
+                new ActionDefinition<MutableContext>(
+                    new ActionId("child"),
+                    new ConditionSet<MutableContext>([])),
+                new MutableContextDelegateHandler(_ =>
+                    ActionHandlerResult<MutableContext, string, string>.Failure(
+                        new GameError("game.child_failed", "The child action failed."))))
+        ]);
+
+        var report = pipeline.Execute(new ActionInvocation<MutableContext>(new ActionId("root"), context));
+
+        Assert.False(report.IsSuccess);
+        Assert.Equal("game.child_failed", report.Failure!.Error.Code);
+        Assert.Equal(42, context.Value);
+        Assert.Empty(report.Events);
+        Assert.Empty(report.Effects);
+    }
+
+    [Fact]
     public void ImmutableContextsCanBePassedToNestedActionsWithoutMutatingTheParentContext()
     {
         var originalContext = new ImmutableContext(10);
@@ -382,6 +418,11 @@ public sealed class ActionExecutionPipelineTests
         new(
             new ActionDefinition<ImmutableContext>(new ActionId(id), new ConditionSet<ImmutableContext>([])),
             new ImmutableContextDelegateHandler(execute));
+
+    private sealed class MutableContext
+    {
+        public int Value { get; set; }
+    }
 
     private sealed record ImmutableContext(int Value);
 

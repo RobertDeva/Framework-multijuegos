@@ -43,6 +43,8 @@ Ejemplo de contexto copy-on-write: una postacción puede recibir `context with {
 
 La publicación de outputs solo al terminar correctamente el árbol es **atomicidad de publicación**, no rollback transaccional. Si un handler muta estado externo antes de fallar, el Runtime no puede deshacer esa mutación.
 
+La prueba `FailedActionTreeDoesNotRollbackMutationOfSharedContext` conserva deliberadamente una mutación en un contexto mutable aunque una postacción falle y los outputs queden vacíos. Es una prueba del límite de la garantía, no un patrón de handler permitido: ese handler incumple el contrato de pureza.
+
 ## Composición manual con otros pipelines
 
 No existe todavía un coordinador global. El consumidor puede componer explícitamente:
