@@ -424,6 +424,14 @@ public sealed class ActionExecutionPipelineTests
         public int Value { get; set; }
     }
 
+    private sealed class MutableContextDelegateHandler(
+        Func<MutableContext, ActionHandlerResult<MutableContext, string, string>> execute)
+        : IActionHandler<MutableContext, string, string>
+    {
+        public ActionHandlerResult<MutableContext, string, string> Execute(MutableContext context) =>
+            execute(context);
+    }
+
     private sealed record ImmutableContext(int Value);
 
     private sealed class ImmutableContextDelegateHandler(
