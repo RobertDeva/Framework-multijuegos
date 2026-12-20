@@ -276,6 +276,47 @@ public sealed class EventDispatchPipelineTests
         Func<int, string, EventHandlerResult<string, string>> handle) =>
         new(canHandle, handle);
 
+    [Fact]
+    public void FailedDispatchDoesNotRollbackMutationPerformedByFilter()
+    {
+        var context = new MutableContext();
+        var pipeline = new EventDispatchPipeline<MutableContext, string, string>(
+        [
+            new MutableContextEventHandler(
+                (sharedContext, _) =>
+                {
+                    sharedContext.Value = 7;
+                    return true;
+                },
+                (_, _) => EventHandlerResult<string, string>.Failure(
+                    new GameError("game.event_rejected", "The event was rejected.")))
+        ]);
+
+        var report = pipeline.Dispatch(context, ["input"]);
+
+        Assert.False(report.IsSuccess);
+        Assert.Equal("game.event_rejected", report.Failure!.Error.Code);
+        Assert.Equal(7, context.Value);
+        Assert.Empty(report.FollowUpEvents);
+        Assert.Empty(report.Effects);
+    }
+
+    private sealed class MutableContext
+    {
+        public int Value { get; set; }
+    }
+
+    private sealed class MutableContextEventHandler(
+        Func<MutableContext, string, bool> canHandle,
+        Func<MutableContext, string, EventHandlerResult<string, string>> handle)
+        : IEventHandler<MutableContext, string, string>
+    {
+        public bool CanHandle(MutableContext context, string @event) => canHandle(context, @event);
+
+        public EventHandlerResult<string, string> Handle(MutableContext context, string @event) =>
+            handle(context, @event);
+    }
+
     private sealed class DelegateEventHandler(
         Func<int, string, bool> canHandle,
         Func<int, string, EventHandlerResult<string, string>> handle)
