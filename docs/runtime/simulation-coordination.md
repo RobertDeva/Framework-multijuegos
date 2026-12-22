@@ -2,7 +2,7 @@
 
 ## Estado
 
-Diseño propuesto; **no implementado**. Este documento fija el contrato que debe validarse antes de añadir un coordinador al código.
+Diseño propuesto; **el coordinador end-to-end no está implementado**. La primera pieza de código de este contrato ya existe: `SimulationCoordinatorLimits` valida los presupuestos agregados de una operación y sus techos duros. No ejecuta pipelines, no cuenta trabajo en tiempo real y no publica estado.
 
 ## Objetivo y no objetivos
 
@@ -51,9 +51,9 @@ Los eventos derivados se procesan antes de lifecycle/reducción porque el dispat
 - Las escrituras externas quedan fuera de la operación. Un cliente que requiera persistencia debe publicar después del éxito mediante su propio límite transaccional y definir idempotencia/reintentos por separado.
 - El reloj es suministrado por el cliente; el coordinador no avanza tiempo automáticamente.
 
-## Presupuestos agregados iniciales propuestos
+## Presupuestos agregados iniciales
 
-Los límites locales de cada pipeline siguen vigentes. La primera versión del coordinador añadirá estos presupuestos por operación:
+`SimulationCoordinatorLimits` es el objeto inmutable de configuración para estos presupuestos. Sus valores predeterminados y techos duros son:
 
 | Recurso | Predeterminado | Techo duro |
 |---|---:|---:|
@@ -65,9 +65,9 @@ Los límites locales de cada pipeline siguen vigentes. La primera versión del c
 | Transiciones de lifecycle | 20.000 | 200.000 |
 | Invocaciones de reducers | 20.000 | 200.000 |
 
-Los valores predeterminados son deliberadamente inferiores a varios techos locales para dar margen a clientes pequeños; pueden configurarse por operación, nunca por encima del techo duro. Los contadores se incrementarán antes de encolar, acumular o invocar. Si el límite se excede, la operación falla con un código estable que identifica el presupuesto agotado.
+Los valores se pueden configurar por operación, nunca por encima del techo duro. La configuración rechaza cero, negativos y valores fuera del rango. También exige que el presupuesto de invocaciones de reducers no supere el de transiciones de lifecycle. La clase de límites no aplica todavía esos presupuestos: la futura implementación debe incrementar contadores antes de encolar, acumular o invocar y fallar con un código estable al excederlos.
 
-La implementación debe comprobar además la coherencia entre límites: por ejemplo, el presupuesto de reducers no puede permitir más llamadas que las transiciones de lifecycle que pueden solicitarlas. Los techos no son una promesa de memoria exacta: cada salida genérica continúa sujeta a los límites de materialización propios de su pipeline.
+Los límites locales de cada pipeline siguen vigentes. Los presupuestos agregados no sustituyen límites de materialización por handler ni son una promesa de memoria exacta.
 
 ## Diagnóstico acotado
 
@@ -110,4 +110,4 @@ No incluirá payloads, contextos, objetos de dominio, stack traces ni coleccione
 - **Presupuestos:** usar la tabla anterior como defaults y techos duros iniciales.
 - **Publicación/persistencia del cliente:** fuera del coordinador; el cliente decide cómo persistir el resultado después del éxito y define idempotencia.
 
-La implementación queda autorizada para comenzar incrementalmente sobre este contrato, siempre que cada presupuesto tenga pruebas de frontera y no se afirme rollback externo.
+La implementación queda autorizada para comenzar incrementalmente conforme a este contrato. El objeto de límites es la primera rebanada; no se declara implementado el coordinador ni integración entre pipelines.

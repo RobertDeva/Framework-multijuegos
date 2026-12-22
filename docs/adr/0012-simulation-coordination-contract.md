@@ -1,8 +1,8 @@
 # ADR 0012: contrato de coordinación de simulación
 
-- Estado: Aceptado como contrato de diseño; implementación pendiente
+- Estado: Aceptado como contrato de diseño; implementación end-to-end pendiente
 - Fecha: 2026-12-03
-- Actualizado: 2026-12-04
+- Actualizado: 2026-12-22
 
 ## Contexto
 
@@ -43,3 +43,7 @@ La publicación coordinada solo ocurre tras el éxito de todas las fases. No hay
 - Los fallos se diagnostican sin exponer outputs parciales como confirmados.
 - Las pruebas de aceptación se detallan en docs/runtime/simulation-coordination.md.
 - El coordinador puede implementarse incrementalmente conforme a este contrato; este ADR no declara que exista en el código.
+
+## Seguimiento de implementación — 2026-12-22
+
+Se añadió `SimulationCoordinatorLimits` como primera unidad de código del contrato. El objeto valida los siete presupuestos por operación contra sus techos duros y rechaza una configuración en la que las invocaciones de reducers superen las transiciones de lifecycle. No ejecuta ni cuenta trabajo y no implica que exista un coordinador. La integración de contadores y la orquestación de fases quedan pendientes de implementación y pruebas.
