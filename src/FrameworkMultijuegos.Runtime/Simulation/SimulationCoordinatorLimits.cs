@@ -31,11 +31,13 @@ public sealed record SimulationCoordinatorLimits
         Validate(maximumLifecycleTransitions, MaximumSupportedLifecycleTransitions, nameof(maximumLifecycleTransitions));
         Validate(maximumReducerInvocations, MaximumSupportedReducerInvocations, nameof(maximumReducerInvocations));
 
-        if (maximumReducerInvocations > maximumLifecycleTransitions)
+        // Each instantaneous transition invokes one reducer, followed by one
+        // final persistent projection evaluation, even when there are no transitions.
+        if ((long)maximumReducerInvocations > (long)maximumLifecycleTransitions + 1)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(maximumReducerInvocations),
-                "Reducer invocations cannot exceed the lifecycle-transition budget.");
+                "Reducer invocations cannot exceed the lifecycle-transition budget plus one final persistent evaluation.");
         }
 
         MaximumActionInvocations = maximumActionInvocations;

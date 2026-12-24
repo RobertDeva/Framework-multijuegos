@@ -65,7 +65,7 @@ Los eventos derivados se procesan antes de lifecycle/reducción porque el dispat
 | Transiciones de lifecycle | 20.000 | 200.000 |
 | Invocaciones de reducers | 20.000 | 200.000 |
 
-Los valores se pueden configurar por operación, nunca por encima del techo duro. La configuración rechaza cero, negativos y valores fuera del rango. También exige que el presupuesto de invocaciones de reducers no supere el de transiciones de lifecycle. La clase de límites no aplica todavía esos presupuestos: la futura implementación debe incrementar contadores antes de encolar, acumular o invocar y fallar con un código estable al excederlos.
+Los valores se pueden configurar por operación, nunca por encima del techo duro. La configuración rechaza cero, negativos y valores fuera del rango. El presupuesto de reducers puede superar en una unidad el de transiciones de lifecycle: cada transición instantánea produce una invocación de `ApplyInstantaneous`, y el pipeline realiza además exactamente una invocación final de `EvaluatePersistent`, incluso si no hubo transiciones. Por ello, la cota necesaria es `MaximumReducerInvocations <= MaximumLifecycleTransitions + 1`; se calcula con aritmética ampliada para evitar overflow. La clase de límites no aplica todavía esos presupuestos: la futura implementación debe incrementar contadores antes de encolar, acumular o invocar y fallar con un código estable al excederlos.
 
 Los límites locales de cada pipeline siguen vigentes. Los presupuestos agregados no sustituyen límites de materialización por handler ni son una promesa de memoria exacta.
 

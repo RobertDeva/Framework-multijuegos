@@ -32,7 +32,7 @@
 - [ ] Coordinación end-to-end de acciones + eventos + lifecycle + reducción con fases, contextos observados, propagación causal y límites de fallo explícitos. Contrato de diseño propuesto en docs/runtime/simulation-coordination.md y ADR 0012; todavía no implementado.
 - [ ] Pruebas de integración entre subsistemas cuando exista el coordinador; por ahora las composiciones son manuales.
 - [x] Cerrar el contrato inicial: solo eventos originados por la acción raíz, diagnóstico estructurado/acotado y presupuestos agregados con defaults y techos duros documentados en simulation-coordination.md.
-- [x] Primer incremento de coordinación: SimulationCoordinatorLimits como configuración inmutable con validación de rangos y coherencia entre presupuesto de reducers y transiciones. Los contadores y la aplicación de presupuestos siguen pendientes.
+- [x] Primer incremento de coordinación: SimulationCoordinatorLimits como configuración inmutable con validación de rangos y coherencia entre presupuesto de reducers (transiciones instantáneas + una proyección persistente final) y transiciones. Los contadores y la aplicación de presupuestos siguen pendientes.
 - [ ] Implementar SimulationCoordinator por etapas, con pruebas de frontera para cada presupuesto y fallos por fase.
 - [ ] Ticks periódicos/scheduler de efectos, únicamente si un caso de uso lo exige.
 

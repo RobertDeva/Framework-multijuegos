@@ -46,4 +46,4 @@ La publicación coordinada solo ocurre tras el éxito de todas las fases. No hay
 
 ## Seguimiento de implementación — 2026-12-22
 
-Se añadió `SimulationCoordinatorLimits` como primera unidad de código del contrato. El objeto valida los siete presupuestos por operación contra sus techos duros y rechaza una configuración en la que las invocaciones de reducers superen las transiciones de lifecycle. No ejecuta ni cuenta trabajo y no implica que exista un coordinador. La integración de contadores y la orquestación de fases quedan pendientes de implementación y pruebas.
+Se añadió `SimulationCoordinatorLimits` como primera unidad de código del contrato. El presupuesto de reducers admite como máximo una invocación adicional respecto de las transiciones de lifecycle: una por transición instantánea y una evaluación persistente final obligatoria. La validación usa aritmética ampliada. El objeto no ejecuta ni cuenta trabajo y no implica que exista un coordinador. La integración de contadores y la orquestación de fases quedan pendientes de implementación y pruebas.

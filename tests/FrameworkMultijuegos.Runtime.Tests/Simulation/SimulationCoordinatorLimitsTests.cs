@@ -50,12 +50,23 @@ public sealed class SimulationCoordinatorLimitsTests
     }
 
     [Fact]
-    public void RejectsReducerBudgetAboveLifecycleTransitionBudget()
+    public void AllowsOneFinalPersistentReductionWithoutLifecycleTransitions()
+    {
+        var limits = new SimulationCoordinatorLimits(
+            maximumLifecycleTransitions: 1,
+            maximumReducerInvocations: 2);
+
+        Assert.Equal(1, limits.MaximumLifecycleTransitions);
+        Assert.Equal(2, limits.MaximumReducerInvocations);
+    }
+
+    [Fact]
+    public void RejectsReducerBudgetAboveInstantaneousTransitionsPlusFinalProjection()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
             () => new SimulationCoordinatorLimits(
                 maximumLifecycleTransitions: 100,
-                maximumReducerInvocations: 101));
+                maximumReducerInvocations: 102));
     }
 
     [Fact]
