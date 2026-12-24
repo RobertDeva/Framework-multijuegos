@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - "/src/FrameworkMultijuegos.Core"
+      - "/src/FrameworkMultijuegos.Modules.Resources"
+      - "/src/FrameworkMultijuegos.Runtime"
+      - "/tests/FrameworkMultijuegos.Core.Tests"
+      - "/tests/FrameworkMultijuegos.Modules.Resources.Tests"
+      - "/tests/FrameworkMultijuegos.Runtime.Tests"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: "Etc/UTC"
+    open-pull-requests-limit: 5
