@@ -15,7 +15,7 @@ public sealed class SimulationCoordinatorLimitsTests
         Assert.Equal(100_000, limits.MaximumHandlerInvocations);
         Assert.Equal(10_000, limits.MaximumEffectIntents);
         Assert.Equal(20_000, limits.MaximumLifecycleTransitions);
-        Assert.Equal(20_000, limits.MaximumReducerInvocations);
+        Assert.Equal(20_001, limits.MaximumReducerInvocations);
     }
 
     [Fact]

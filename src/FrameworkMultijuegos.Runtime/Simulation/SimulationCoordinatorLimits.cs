@@ -21,7 +21,7 @@ public sealed record SimulationCoordinatorLimits
         int maximumHandlerInvocations = 100_000,
         int maximumEffectIntents = 10_000,
         int maximumLifecycleTransitions = 20_000,
-        int maximumReducerInvocations = 20_000)
+        int maximumReducerInvocations = 20_001)
     {
         Validate(maximumActionInvocations, MaximumSupportedActionInvocations, nameof(maximumActionInvocations));
         Validate(maximumScheduledPostActions, MaximumSupportedScheduledPostActions, nameof(maximumScheduledPostActions));
